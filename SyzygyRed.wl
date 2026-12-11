@@ -7,6 +7,9 @@ RowReduceFunction=SRSparseRowReduce
 debugModification20230314=True;
 debugModification20231102=True;
 developerOption20250908=True;
+modification20261106=True
+
+
 
 
 ReportIndent[n_]:=StringRiffle[Table["\t",n],""]
@@ -528,7 +531,7 @@ SingularWpOrderingString[lengthList_,OptionsPattern[]]:=Module[{inputWeight,weig
 
 
 
-(* ::Subsection:: *)
+(* ::Subsection::Closed:: *)
 (*Singular GB*)
 
 
@@ -592,8 +595,7 @@ GBRead[dim_,OptionsPattern[]]:=Module[{string,vectors},
 	If[!FileExistsQ[OptionValue[OutputFile]],
 		(*Return[]*)
 		PrintAndLog["#",secNum,"  Singular result file ",OptionValue[OutputFile]," not found in GBRead."];
-		(*PrintAndLog["******** sector ",secNum," failed."];
-		Quit[];*)
+		PrintAndLog["[!Notice]: There are some known issues and corresponding solutions for this problem recorded in README.md"];
 		Return[$Failed];
 	];
 	string=StringReplace["{"<>Import[OptionValue[OutputFile]]<>"}","gen("~~Shortest[x__]~~")":>"gen["~~x~~"]"];
@@ -644,11 +646,22 @@ SingularGB[vectorList_,vars_,cutIndex_,OptionsPattern[]]:=Module[{M,cut,varsCutt
 		SingularCommand="timeout "<>ToString[OptionValue[SingularTimeUsedLimit]]<>" "<>SingularCommand;
 	];
 	timer=AbsoluteTime[];
+	
+	If[RunSingularWithCustomizedLdLibraryPath===True,
+		SingularCommand="LD_LIBRARY_PATH=\""<>CustomizedLdLibraryPathWhileRunningSingular<>"\"\n"<>SingularCommand;
+	];
+	
 	Run[SingularCommand];
 	If[OptionValue[Silence]=!=True,
 		PrintAndLog["Singular running time ... ",AbsoluteTime[]-timer];
 	];
 	gb=GBRead[Length[M[[1]]],OutputFile->OptionValue[OutputFile]];
+	
+	If[gb===$Failed,
+		PrintAndLog["*******failed Singular command:********"];
+		PrintAndLog[SingularCommand];
+		PrintAndLog["*************************************"];
+	];
 	
 	If[OptionValue[DeleteScriptFiles]&&FileExistsQ[OptionValue[ScriptFile]],
 		Run["rm "<>OptionValue[ScriptFile]];
@@ -664,7 +677,7 @@ SingularGB[vectorList_,vars_,cutIndex_,OptionsPattern[]]:=Module[{M,cut,varsCutt
 ];
 
 
-(* ::Subsection:: *)
+(* ::Subsection::Closed:: *)
 (*Singular intersection*)
 
 
@@ -731,6 +744,7 @@ exit;
 ";*)
 
 
+(*seems not to be used*)
 SingularSyzText="LIB \"matrix.lib\";
 ring R = (MODULUS), (VAR, PARAMETERS), (ORDERINGSTRING);
 option(prot);
@@ -874,6 +888,7 @@ IntersectionRead[OptionsPattern[]]:=Module[{dim,string,vectors,object},
 	If[!FileExistsQ[OptionValue[OutputFile]],
 		(*Return[]*)
 		PrintAndLog["#",secNum,"  Singular result file ",OptionValue[OutputFile]," not found in IntersectionRead."];
+		PrintAndLog["[!Notice]: There are some known issues and corresponding solutions for this problem recorded in README.md"];
 		(*
 		PrintAndLog["******** sector ",secNum," failed."];
 		Quit[];
@@ -972,6 +987,11 @@ SingularIntersection[resIndex_,OptionsPattern[]]:=Module[
 		SingularCommand="timeout "<>ToString[OptionValue[SingularTimeUsedLimit]]<>" "<>SingularCommand;
 	];
 	timer=AbsoluteTime[];
+	
+	If[RunSingularWithCustomizedLdLibraryPath===True,
+		SingularCommand="LD_LIBRARY_PATH=\""<>CustomizedLdLibraryPathWhileRunningSingular<>"\"\n"<>SingularCommand;
+	];
+	
 	Run[SingularCommand];
 	PrintAndLog["Singular running time ... ",AbsoluteTime[]-timer];
 	
@@ -981,6 +1001,11 @@ SingularIntersection[resIndex_,OptionsPattern[]]:=Module[
 		Dim->Length[M1]+Length[M2](*this only works in SyzOnlyMode!*)
 	];
 	
+	If[vectors===$Failed,
+		PrintAndLog["*******failed Singular command:********"];
+		PrintAndLog[SingularCommand];
+		PrintAndLog["*************************************"];
+	];
 	
 	If[OptionValue[DeleteScriptFiles]&&FileExistsQ[OptionValue[ScriptFile]],
 		Run["rm "<>OptionValue[ScriptFile]];
@@ -995,7 +1020,7 @@ SingularIntersection[resIndex_,OptionsPattern[]]:=Module[
 ];
 
 
-(* ::Subsection:: *)
+(* ::Subsection::Closed:: *)
 (*Singular lift to GB*)
 
 
@@ -1069,6 +1094,7 @@ LiftToGBRead[dim_,OptionsPattern[]]:=Module[{string,vectors},
 	If[!FileExistsQ[OptionValue[OutputFile]],
 		(*Return[]*)
 		PrintAndLog["#",secNum,"  Singular result file ",OptionValue[OutputFile]," not found in LiftToGBRead."];
+		PrintAndLog["[!Notice]: There are some known issues and corresponding solutions for this problem recorded in README.md"];
 		(*
 		PrintAndLog["******** sector ",secNum," failed."];
 		Quit[];
@@ -1110,10 +1136,24 @@ SingularLiftToGB[vectorList_,vars_,cutIndex_,OptionsPattern[]]:=Module[{M,cut,va
 		SingularCommand="timeout "<>ToString[OptionValue[SingularTimeUsedLimit]]<>" "<>SingularCommand;
 	];
 	timer=AbsoluteTime[];
+	
+	If[RunSingularWithCustomizedLdLibraryPath===True,
+		SingularCommand="LD_LIBRARY_PATH=\""<>CustomizedLdLibraryPathWhileRunningSingular<>"\"\n"<>SingularCommand;
+	];
+	
 	Run[SingularCommand];
 	PrintAndLog["Singular running time ... ",AbsoluteTime[]-timer];
 	
+	
+	
 	liftMatrix=LiftToGBRead[Length[M],OutputFile->OptionValue[OutputFile]];
+	
+	If[liftMatrix===$Failed,
+		PrintAndLog["*******failed Singular command:********"];
+		PrintAndLog[SingularCommand];
+		PrintAndLog["*************************************"];
+	];
+	
 	
 	If[OptionValue[DeleteScriptFiles]&&FileExistsQ[OptionValue[ScriptFile]],
 		Run["rm "<>OptionValue[ScriptFile]];
@@ -1867,7 +1907,7 @@ SymmetryMap[sectorMaps_,expr_,OptionsPattern[]]:=Module[{exprExpanded,newExprExp
 ]*)
 
 
-(* ::Subsection:: *)
+(* ::Subsection::Closed:: *)
 (*MappedAndSubSectorsAllFinder*)
 
 
@@ -1960,7 +2000,7 @@ LPSymmetryQ[integral1_,integral2_]:=Module[
 (*Azuritino*)
 
 
-(* ::Subsection:: *)
+(* ::Subsection::Closed:: *)
 (*Critical point*)
 
 
@@ -1998,7 +2038,7 @@ LeeCriticalPoints[sector_,OptionsPattern[]]:=Module[{P,Indices,vlist,ideal,GB,w}
 
 
 
-(* ::Subsection:: *)
+(* ::Subsection::Closed:: *)
 (*AzuritinoMIFind*)
 
 
@@ -2181,6 +2221,7 @@ SimpleIBP[OptionsPattern[]]:=Module[{RelavantSectors,i,Sectors,timeUsed},
 	Global`ZeroSectors=Select[RelavantSectors,ZeroSectorQ];
 	Global`NonZeroSectors=SortBy[Complement[RelavantSectors,Global`ZeroSectors],SectorOrdering]//Reverse;
 	PrintAndLog[Length[Global`NonZeroSectors]," non-zero sector(s) are found."];
+	
 	Global`ZeroTargets=Select[Global`TargetIntegrals,MemberQ[Global`ZeroSectors,Sector[#]]&];
 	Global`ReductionTargets=Complement[Global`TargetIntegrals,Global`ZeroTargets];
 	Global`ReductionTasks=Association[Table[Global`NonZeroSectors[[i]]->Select[Global`ReductionTargets,Global`NonZeroSectors[[i]]==Sector[#]&],{i,1,Length[Global`NonZeroSectors]}]];
@@ -2200,7 +2241,7 @@ SimpleIBP[OptionsPattern[]]:=Module[{RelavantSectors,i,Sectors,timeUsed},
 ];
 
 
-(* ::Subsection::Closed:: *)
+(* ::Subsection:: *)
 (*DenominatorTypeTools*)
 
 
@@ -2336,7 +2377,7 @@ ZurichSeedingVianFIBPFunctions[sector_,nFIBPFunctions_,IBPISPdegreeList_,Current
 ]*)
 
 
-(* ::Subsection::Closed:: *)
+(* ::Subsection:: *)
 (*FindReducedIntegrals and ReduceTowards*)
 
 
@@ -2352,7 +2393,12 @@ FindReducedIntegrals[rIBPs_,MIs_]:=Module[{result,tempInts,i},
 			][[2]]//Flatten;
 			Return[result];
 ]
-
+(*
+In SyzygyRed.wl the var irredIntegrals is only used in this function (ReduceTowards).
+It is not needed in principle since rIBPs contains its information.
+But it is used for some efficientcy reason I think 
+--2026.06.14
+*)
 ReduceTowards[rIBPs_,targets_,irredIntegrals_]:=Module[
 {result,rowInts,i,rowTargetSet,irredTargets,reducedTargets,irrelavantTargets,relavantTargets,relavantIntegrals
 },
@@ -2377,7 +2423,7 @@ ReduceTowards[rIBPs_,targets_,irredIntegrals_]:=Module[
 
 
 
-(* ::Subsection::Closed:: *)
+(* ::Subsection:: *)
 (*FindIBPs (to seed by more denominator degrees)*)
 
 
@@ -2395,12 +2441,14 @@ NewDenominatorTypesList,j,NewSectorIntegrals,nIBPsUnCut,NewnIBPsUnCut,FIhead,ZMh
 	targets=Complement[targets0,MIs];
 	secNo=SectorNumber[sector];
 	sectorCut=SectorCut[sector];
+	
 	timer=AbsoluteTime[];
 	memoryUsed=MaxMemoryUsed[
 	If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,""<>OptionValue[FunctionTitle]<>"  Generating numerical FIBPs0..."]];
 	nFIBPs=(FIBPs/.GenericPoint/.GenericD);
 	(*end of MaxMemoryUsed*)];
-	If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,""<>OptionValue[FunctionTitle]<>"\t  nFIBPs0 generated. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB."]];
+	If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,""<>OptionValue[FunctionTitle]<>"\t  nFIBPs0 generated. Length="<>ToString[Length[nFIBPs]]<>".  Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB."]];
+	
 	If[seedingViaFIBPFunction,
 		timer=AbsoluteTime[];
 		memoryUsed=MaxMemoryUsed[
@@ -2505,6 +2553,7 @@ FullForm]\);(*?*)
 					PrintAndLog["#",secNo,"",""<>OptionValue[FunctionTitle]<>"\tNo new IBPs found in this step. Skipping the rest operations in this step."];
 					Continue[];
 				];
+				If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"",""<>OptionValue[FunctionTitle]<>"\t\tnew IBP number: ",Length[NewrawIBPs]," ."]];
 				NewnIBPsUnCut=NewnIBPs;
 				(*NewnIBPs=NewnIBPs/.sectorCut;*)
 				NewnIBPs=(#/.sectorCut)&/@NewnIBPs;
@@ -2555,6 +2604,9 @@ FullForm]\);(*?*)
 	If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,""<>OptionValue[FunctionTitle]<>"\t  ","Rendering the result..."];];
 	targetsReduced=Intersection[WellAddressedIntegrals,targets];
 	newMIs=ReduceTowards[rIBPs,targets,irredIntegrals];
+	(*comment 2026.11.06:
+		ReduceTowards here is safe, guaranteed by If[allSkipQ,....]
+	*)
 	IBPIndex=Select[Range[Length[rawIBPs]],FreeQ[rawIBPs[[#]],BasicRawIBPs]&];
 	rawIBPs=rawIBPs[[IBPIndex]];
 	nIBPs=nIBPs[[IBPIndex]];
@@ -2570,6 +2622,24 @@ FullForm]\);(*?*)
 	PrintAndLog["#",secNo,""<>OptionValue[FunctionTitle]<>"\t Found ",Length[IBPIndex]," IBPs."];
 	result
 ]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2634,7 +2704,7 @@ subsectorSymmetryRelationsForRestoringLaportaIBPs,rawIBPsBeforeSubsectorMapping,
 	s=Max[IntegralISPDegree/@LocalTargets];
 	(*end of MaxMemoryUsed*)];
 	If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"\t  Initialized. Time Used: ", Round[AbsoluteTime[]-timer], " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB." ]];
-	If[LocalTargets==={},
+	If[LocalTargets==={}&&SkipSectorsWithoutTargets==="ASAP",
 		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  No target integrals on this sector, skipping the rest steps. "];];
 		Return[]
 	];  (* Nothing to reduce *)
@@ -2680,6 +2750,14 @@ subsectorSymmetryRelationsForRestoringLaportaIBPs,rawIBPsBeforeSubsectorMapping,
 	
 		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"\t  MIs found. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB."]];
 		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"   ",Length[MIs]," MI(s) : ",MIs];];
+		
+		
+		If[LocalTargets==={}&&SkipSectorsWithoutTargets==="After Azuritino",
+			If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  No target integrals on this sector, skipping the rest steps. "];];
+			Return[]
+		];  (* Nothing to reduce *)
+		
+		
 		If[SubsetQ[MIs,LocalTargets],
 			(* No need to generate IBPs for this sector *)
 			Global`MIList[sector]=MIs;
@@ -2951,127 +3029,8 @@ subsectorSymmetryRelationsForRestoringLaportaIBPs,rawIBPsBeforeSubsectorMapping,
 	(* Seeding *)
 	
 	Switch[OptionValue[SeedingMethod],
-		(*
-		"Direct",(*stopped updating since 2023.4.12*)
-		timer=AbsoluteTime[];
-		memoryUsed=MaxMemoryUsed[
-		If[seedingViaFIBPFunction,
-			PrintAndLog["WARNING: This version does not support seeding via FIBP Functions in Method \"Direct\". We are seeding via index replacement."];
-		];
-		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  Seeding in step 0..."]];
-		timer2=AbsoluteTime[];
-		memoryUsed2=MaxMemoryUsed[
-		(* Step 0 *)
-		step=0;
-		seeds=Flatten[SeedMerge[NumeratorShifts[sector,#],DenominatorTypes]&/@Range[0,OptionValue[DirectInitialSteps]],1];
-		(*end of MaxMemoryUsed*)];
-		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t seeds created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-		timer2=AbsoluteTime[];
-		memoryUsed2=MaxMemoryUsed[
-		(* rawIBPs=Table[IntegralR[FIBPs[[i]],seeds[[j]]],{i,1,Length[FIBPs]},{j,1,Length[seeds]}]//Flatten; *)
-		rawIBPs=Table[IntegralR[FI[i],seeds[[j]]],{i,1,Length[FIBPs]},{j,1,Length[seeds]}]//Flatten;
+		(*some discarded codes here has been dropped to (*TRASHBOX261105*)*)
 		
-		If[NeedSymmetry===False,
-		(*timing and memory report omitted here, and, not updating*)
-			nIBPs=rawIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization/.sectorCut
-		,
-			rawIBPs=Join[
-				rawIBPs,
-				Table[SelfSymmetryR[ZM[i],seeds[[j]]],{i,1,Length[zMaps]},{j,1,Length[seeds]}]//Flatten
-			];
-			nIBPs=rawIBPs;
-			nIBPs=nIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization;
-			nIBPs=nIBPs/.ZM[i_]:>(zMaps[[i]]/.GenericPoint)/.SelfSymmetryR->SelfSymmetryRealization;
-			nIBPs=nIBPs/.sectorCut;
-		];
-		
-		
-		(*end of MaxMemoryUsed*)];
-		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t nIBPs created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-		timer2=AbsoluteTime[];
-		memoryUsed2=MaxMemoryUsed[
-		SectorIntegrals=IntegralList[nIBPs];
-		{redIndex,irredIndex,rIBPs}=IBPAnalyze[nIBPs,SectorIntegrals];
-		(*end of MaxMemoryUsed*)];
-		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t IBPAnalyze finished. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-		If[Not[MIFromAzuritino===True],
-			timer2=AbsoluteTime[];
-			memoryUsed2=MaxMemoryUsed[
-			MIs=SectorIntegrals[[irredIndex]];    (* This is not the final MI *)
-			MIs=Select[MIs,IntegralISPDegree[#]<=OptionValue[DirectInitialSteps]&];  (* Assume the high degree master integrals are not MIs *)
-			(*end of MaxMemoryUsed*)];
-		];
-		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t MIs created in step 0. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-		
-		(*end of MaxMemoryUsed*)];
-		If[OptionValue[Verbosity]==1,PrintAndLog["\tFinished. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB."]];
-		
-		
-		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  ","s=",OptionValue[DirectInitialSteps],", ",Length[rawIBPs]," IBPs are generated"];];
-		
-		For[step=OptionValue[DirectInitialSteps]+1,step<=s+OptionValue[AdditionalDegree],step++,
-			timer=AbsoluteTime[];
-			memoryUsed=MaxMemoryUsed[
-			If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  Seeding in step ",step,"..."]];
-			timer2=AbsoluteTime[];
-			memoryUsed2=MaxMemoryUsed[
-			seeds=SeedMerge[NumeratorShifts[sector,step],DenominatorTypes];
-			(*end of MaxMemoryUsed*)];
-			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t seeds created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-			timer2=AbsoluteTime[];
-			memoryUsed2=MaxMemoryUsed[
-			newIBPs=Table[IntegralR[FI[i],seeds[[j]]],{i,1,Length[FIBPs]},{j,1,Length[seeds]}]//Flatten;
-			
-			If[NeedSymmetry===False,
-			(*timing and memory report omitted here, and, not updating*)
-				rawIBPs=Join[rawIBPs,newIBPs];
-				nIBPs=Join[nIBPs,newIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization/.sectorCut];
-			,
-				newIBPs=Join[
-					newIBPs,
-					Table[SelfSymmetryR[ZM[i],seeds[[j]]],{i,1,Length[zMaps]},{j,1,Length[seeds]}]//Flatten
-				];
-				rawIBPs=Join[rawIBPs,newIBPs];
-				newNIBPs=newIBPs;
-				newNIBPs=newNIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization;
-				newNIBPs=newNIBPs/.ZM[i_]:>(zMaps[[i]]/.GenericPoint)/.SelfSymmetryR->SelfSymmetryRealization;
-				newNIBPs=newNIBPs/.sectorCut;
-				nIBPs=Join[nIBPs,newNIBPs]
-			];
-			
-			
-		
-			
-			
-			
-			(*end of MaxMemoryUsed*)];
-			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t nIBPs created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-			timer2=AbsoluteTime[];
-			memoryUsed2=MaxMemoryUsed[
-			SectorIntegrals=IntegralList[nIBPs];
-		
-			{redIndex,irredIndex,rIBPs}=IBPAnalyze[nIBPs,SectorIntegrals];
-			(*end of MaxMemoryUsed*)];
-			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t IBPAnalyze finished. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-			timer2=AbsoluteTime[];
-			memoryUsed2=MaxMemoryUsed[
-			WellAddressedIntegrals=FindReducedIntegrals[rIBPs,MIs];
-			
-			WellAddressedIntegrals=Join[WellAddressedIntegrals,MIs];
-			(*end of MaxMemoryUsed*)];
-			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t WellAddressedIntegrals finished. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-			(*end of MaxMemoryUsed*)];
-			If[OptionValue[Verbosity]==1,PrintAndLog["\tFinished. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-			
-			If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  ","s=",step,", ",Length[newIBPs]," more IBPs are generated"];];
-			
-			If[SubsetQ[WellAddressedIntegrals,LocalTargets],Break[]];
-			
-		];
-		
-		
-		,
-		*)
 		"Zurich",
 		timer=AbsoluteTime[];
 		memoryUsed=MaxMemoryUsed[
@@ -3187,9 +3146,16 @@ FullForm]\);(*?*)
 		,
 			If[MIFromAzuritino=!=True,
 				PrintAndLog["#",secNo,"\t\t  ","No sector integrals found in the initial step.\n Try larger the initial step degree (currently ",OptionValue[ZurichInitialSteps],") or turn on MIFromAzuritino.\n****** Sector ",secNo," Failed. ******"];
+				(*
+						ISSUE20260611-1:
+						The old MI determination algorithm does not consider at all what if the MI in the first step is not covering all of them,
+						It seems that it is based on an assumption that it covers, if the initial step is high enough.
+						but this is very risky, since it can be {}, it can of course be an incomplete one, the latter is weaker.
+				*)
+				
 				Quit[];
 			,
-				PrintAndLog["#",secNo,"\t\t  ","Note: there is no sector integrals found in the initial step. Discarding the IBPs generated in theses steps."];
+				PrintAndLog["#",secNo,"\t\t  ","Note: there is no sector integrals found in the initial step. Discarding the IBPs generated in these steps."];
 				rawIBPs={};
 				nIBPs={};
 				nIBPsCutted={};
@@ -3305,14 +3271,27 @@ FullForm]\);(*?*)
 			
 			If[SectorIntegrals==={},
 				If[MIFromAzuritino=!=True,
-					PrintAndLog["#",secNo,"\t\t  ","No sector integrals found in step ",step,".\n This should be an unexpected error.\n****** Sector ",secNo," Failed. ******"];
+					PrintAndLog["#",secNo,"\t\t  ","No sector integrals found in step ",step,".\n This is an unexpected error.\n****** Sector ",secNo," Failed. ******"];
 					Quit[];
+					(*
+						ISSUE20260611-2:
+						Why this is an unexpected error... I forgot.
+						
+					*)
 				,
 					PrintAndLog["#",secNo,"\t\t  ","Note: there is no sector integrals found in step ",step,". Discarding the IBPs generated and skipping the rest of this step."];
+					(*
+						comment 2026.11.6:
+						entering this code block means that all the prvious steps generates no SectorIntegrals
+					*)
 					rawIBPs={};
 					nIBPs={};
 					nIBPsCutted={};
 					WellAddressedIntegrals={};
+					rIBPs={};
+					irredIndex={};
+					(*redIndex seems not to be consumed if I searched correctly, I omit it here*)
+					irredIntegrals={};
 				];
 			,
 				timer2=AbsoluteTime[];
@@ -3348,7 +3327,9 @@ FullForm]\);(*?*)
 						step,". Trying to find more IBPs by seeds with denominator powers lifted."];
 					
 					(*FIBPs0 is the original FIBPs without killing n corners*)
+					
 					redundantMIs=ReduceTowards[rIBPs,LocalTargets,irredIntegrals];
+					
 					If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  ",Length[redundantMIs]," redundant MI(s) : ",redundantMIs];];
 					redundantMIsToBeReduced=Complement[redundantMIs,MIs];
 					
@@ -3435,7 +3416,12 @@ FullForm]\);(*?*)
 					SectorIntegrals=SortBy[SectorIntegrals,IntegralOrdering]//Reverse;
 					(*end of MaxMemoryUsed*)];
 					If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"\t\t  ","SectorIntegrals sorted. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
-		
+					
+					If[SectorIntegrals==={},
+						PrintAndLog["#",secNo,"\t\t  ","Note: there is no sector integrals found in the checking step."];
+						PrintAndLog["****** Sector ",secNo," Failed. ******"];
+						Quit[];
+					];
 					
 					timer2=AbsoluteTime[];
 					memoryUsed2=MaxMemoryUsed[
@@ -3457,6 +3443,8 @@ FullForm]\);(*?*)
 						PrintAndLog["#",secNo,"\t\t nIBPs is enough to reduce all LocalTargets to MIs."];
 					,
 						PrintAndLog["#",secNo,"\t\t **** nIBPs is NOT ENOUGH to reduce all LocalTargets to MIs."];
+						PrintAndLog["****** Sector ",secNo," Failed. ******"];
+						Quit[];
 					];
 					(*end of MaxMemoryUsed*)];
 					If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"\t\t  ","Finished. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB."]];
@@ -3468,7 +3456,13 @@ FullForm]\);(*?*)
 						Quit[];
 					,
 						PrintAndLog["#",secNo,"\t","***Warning: Targets are still not reduced to MIs in the maximum step ",step,". Redefining master integrals."];
-						MIs=ReduceTowards[rIBPs,LocalTargets,irredIntegrals];
+						MIs=Union[MIs,ReduceTowards[rIBPs,LocalTargets,irredIntegrals]];
+						(*
+							comment 2026.11.06:
+							ReduceTowards here is safe of the bug [what if rIBPs is not defined], I think.
+							we do not need to worry about what if MI is not defined when MIFromAzuritino=False and SectorIntegrals={} in the ini step.
+							If so, the program already kills itself and report sector failed.
+						*)
 						(*ProbeIntermediateResult["rIBPs",secNo,rIBPs];*)
 					];
 				];
@@ -4040,6 +4034,24 @@ FullForm]\);(*?*)
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (* ::Subsection::Closed:: *)
 (*SyzygyToLIntegralRs*)
 
@@ -4056,7 +4068,7 @@ SyzygyToLIntegralRs[vector_,seed_]:=Flatten[Table[
 
 
 
-(* ::Subsection::Closed:: *)
+(* ::Subsection:: *)
 (*Row Reduce Modules*)
 
 
@@ -4198,7 +4210,7 @@ UsedRelations[IBPs_,ReducedIntegrals_,MIs_,OptionsPattern[]]:=Module[{Ints,M,Mex
 ];
 
 
-(* ::Subsection::Closed:: *)
+(* ::Subsection:: *)
 (*not used functions*)
 
 
@@ -4231,7 +4243,7 @@ IBPtest[IBPs_,sector_,OptionsPattern[]]:=Module[{M,RM,Ints,redIndex,irredIndex,t
 
 
 
-(* ::Section::Closed:: *)
+(* ::Section:: *)
 (*FFRowReduce*)
 
 
@@ -4245,3 +4257,134 @@ IBPtest[IBPs_,sector_,OptionsPattern[]]:=Module[{M,RM,Ints,redIndex,irredIndex,t
 	ar=Delete[ArrayRules[ca],-1];
 	Return[SparseArray[ar,dimensions]];
 ]*)
+
+
+
+
+
+(* ::Section:: *)
+(*Trash box*)
+
+
+(*TRASHBOX261105*)
+(*
+		"Direct",(*stopped updating since 2023.4.12*)
+		timer=AbsoluteTime[];
+		memoryUsed=MaxMemoryUsed[
+		If[seedingViaFIBPFunction,
+			PrintAndLog["WARNING: This version does not support seeding via FIBP Functions in Method \"Direct\". We are seeding via index replacement."];
+		];
+		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  Seeding in step 0..."]];
+		timer2=AbsoluteTime[];
+		memoryUsed2=MaxMemoryUsed[
+		(* Step 0 *)
+		step=0;
+		seeds=Flatten[SeedMerge[NumeratorShifts[sector,#],DenominatorTypes]&/@Range[0,OptionValue[DirectInitialSteps]],1];
+		(*end of MaxMemoryUsed*)];
+		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t seeds created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+		timer2=AbsoluteTime[];
+		memoryUsed2=MaxMemoryUsed[
+		(* rawIBPs=Table[IntegralR[FIBPs[[i]],seeds[[j]]],{i,1,Length[FIBPs]},{j,1,Length[seeds]}]//Flatten; *)
+		rawIBPs=Table[IntegralR[FI[i],seeds[[j]]],{i,1,Length[FIBPs]},{j,1,Length[seeds]}]//Flatten;
+		
+		If[NeedSymmetry===False,
+		(*timing and memory report omitted here, and, not updating*)
+			nIBPs=rawIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization/.sectorCut
+		,
+			rawIBPs=Join[
+				rawIBPs,
+				Table[SelfSymmetryR[ZM[i],seeds[[j]]],{i,1,Length[zMaps]},{j,1,Length[seeds]}]//Flatten
+			];
+			nIBPs=rawIBPs;
+			nIBPs=nIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization;
+			nIBPs=nIBPs/.ZM[i_]:>(zMaps[[i]]/.GenericPoint)/.SelfSymmetryR->SelfSymmetryRealization;
+			nIBPs=nIBPs/.sectorCut;
+		];
+		
+		
+		(*end of MaxMemoryUsed*)];
+		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t nIBPs created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+		timer2=AbsoluteTime[];
+		memoryUsed2=MaxMemoryUsed[
+		SectorIntegrals=IntegralList[nIBPs];
+		{redIndex,irredIndex,rIBPs}=IBPAnalyze[nIBPs,SectorIntegrals];
+		(*end of MaxMemoryUsed*)];
+		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t IBPAnalyze finished. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+		If[Not[MIFromAzuritino===True],
+			timer2=AbsoluteTime[];
+			memoryUsed2=MaxMemoryUsed[
+			MIs=SectorIntegrals[[irredIndex]];    (* This is not the final MI *)
+			MIs=Select[MIs,IntegralISPDegree[#]<=OptionValue[DirectInitialSteps]&];  (* Assume the high degree master integrals are not MIs *)
+			(*end of MaxMemoryUsed*)];
+		];
+		If[OptionValue[Verbosity]==1,PrintAndLog["\t\t MIs created in step 0. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+		
+		(*end of MaxMemoryUsed*)];
+		If[OptionValue[Verbosity]==1,PrintAndLog["\tFinished. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed/(1024^2)]," MB."]];
+		
+		
+		If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  ","s=",OptionValue[DirectInitialSteps],", ",Length[rawIBPs]," IBPs are generated"];];
+		
+		For[step=OptionValue[DirectInitialSteps]+1,step<=s+OptionValue[AdditionalDegree],step++,
+			timer=AbsoluteTime[];
+			memoryUsed=MaxMemoryUsed[
+			If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  Seeding in step ",step,"..."]];
+			timer2=AbsoluteTime[];
+			memoryUsed2=MaxMemoryUsed[
+			seeds=SeedMerge[NumeratorShifts[sector,step],DenominatorTypes];
+			(*end of MaxMemoryUsed*)];
+			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t seeds created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+			timer2=AbsoluteTime[];
+			memoryUsed2=MaxMemoryUsed[
+			newIBPs=Table[IntegralR[FI[i],seeds[[j]]],{i,1,Length[FIBPs]},{j,1,Length[seeds]}]//Flatten;
+			
+			If[NeedSymmetry===False,
+			(*timing and memory report omitted here, and, not updating*)
+				rawIBPs=Join[rawIBPs,newIBPs];
+				nIBPs=Join[nIBPs,newIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization/.sectorCut];
+			,
+				newIBPs=Join[
+					newIBPs,
+					Table[SelfSymmetryR[ZM[i],seeds[[j]]],{i,1,Length[zMaps]},{j,1,Length[seeds]}]//Flatten
+				];
+				rawIBPs=Join[rawIBPs,newIBPs];
+				newNIBPs=newIBPs;
+				newNIBPs=newNIBPs/.FI[i_]:>nFIBPs[[i]]/.IntegralR->IntegralRealization;
+				newNIBPs=newNIBPs/.ZM[i_]:>(zMaps[[i]]/.GenericPoint)/.SelfSymmetryR->SelfSymmetryRealization;
+				newNIBPs=newNIBPs/.sectorCut;
+				nIBPs=Join[nIBPs,newNIBPs]
+			];
+			
+			
+		
+			
+			
+			
+			(*end of MaxMemoryUsed*)];
+			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t nIBPs created. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+			timer2=AbsoluteTime[];
+			memoryUsed2=MaxMemoryUsed[
+			SectorIntegrals=IntegralList[nIBPs];
+		
+			{redIndex,irredIndex,rIBPs}=IBPAnalyze[nIBPs,SectorIntegrals];
+			(*end of MaxMemoryUsed*)];
+			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t IBPAnalyze finished. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+			timer2=AbsoluteTime[];
+			memoryUsed2=MaxMemoryUsed[
+			WellAddressedIntegrals=FindReducedIntegrals[rIBPs,MIs];
+			
+			WellAddressedIntegrals=Join[WellAddressedIntegrals,MIs];
+			(*end of MaxMemoryUsed*)];
+			If[OptionValue[Verbosity]==1,PrintAndLog["\t\t WellAddressedIntegrals finished. Time Used: ", Round[AbsoluteTime[]-timer2],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+			(*end of MaxMemoryUsed*)];
+			If[OptionValue[Verbosity]==1,PrintAndLog["\tFinished. Time Used: ", Round[AbsoluteTime[]-timer],  " second(s). Memory used: ",Round[memoryUsed2/(1024^2)]," MB."]];
+			
+			If[OptionValue[Verbosity]==1,PrintAndLog["#",secNo,"  ","s=",step,", ",Length[newIBPs]," more IBPs are generated"];];
+			
+			If[SubsetQ[WellAddressedIntegrals,LocalTargets],Break[]];
+			
+		];
+		
+		
+		,
+		*)

@@ -249,5 +249,11 @@ Date: 2025.10.23
 	1. Fix: Fixed a bug in SimplifyByCut 
 	2. Dev: Progress of new feature developement (un-documented yet).
 
-
+[NeatIBP 1.1.0.7]
+Date: 2026.12.10
+	1. Fix: Fixed a bug in symmetry algorithm for vacuum-like diagrams.
+	2. Fix: Fixed a bug that in the seeding process when there is no sector integrals, one of the step would fail.
+	3. Add: Added a new setting SkipSectorsWithoutTargets.
+	4. Add: Added new settings RunSingularWithCustomizedLdLibraryPath and CustomizedLdLibraryPathWhileRunningSingular to avoid incompatibility between some new version of Singular and the environment settings of some old version of Mathematica.
+	
 

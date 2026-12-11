@@ -1919,3 +1919,110 @@ That means: when ResultInRestoredLaportaIBPs=True; the ordered integrals are no 
 2025.10.23
 v1.1.0.6
 
+
+
+------------
+2026.01.06
+
+1.In Pak_Algorithm.wl, function DeepMomentumMap  :
+
+changed
+
+LocalETrans=MapThread[#1->#2&,{groupMomentumU/@Range[localE],MatrixT . (groupMomentumV/@Range[localE])}];
+LocalLTrans=MapThread[#1->#2&,{internal, MatrixA . internal+MatrixB . (groupMomentumV/@Range[localE])}];
+
+to
+
+If[localE>0,
+	LocalETrans=MapThread[#1->#2&,{groupMomentumU/@Range[localE],MatrixT . (groupMomentumV/@Range[localE])}];
+	LocalLTrans=MapThread[#1->#2&,{internal, MatrixA . internal+MatrixB . (groupMomentumV/@Range[localE])}];
+,
+	LocalETrans={};
+	LocalLTrans=MapThread[#1->#2&,{internal, MatrixA . internal}];
+];
+
+and changed
+
+LocalGramEqns=Flatten[LocalGram1-MatrixT . LocalGram2 . Transpose[MatrixT]]; 
+clist=Variables[{MatrixA,MatrixB,MatrixT}];
+
+to
+
+If[localE>0,
+	LocalGramEqns=Flatten[LocalGram1-MatrixT . LocalGram2 . Transpose[MatrixT]]; 
+	clist=Variables[{MatrixA,MatrixB,MatrixT}];
+,
+	LocalGramEqns={};
+	clist=Variables[{MatrixA}]
+];
+
+reason:
+if locaoE===0 (effective vacumm diagram), there will be data structure problem in the original codes, e.g. MatrixT will become an empty 'vector' {} rather than a matrix.
+
+
+ 
+------------
+2026.02.11
+I roughly checked the possible datastructure problem caused by vacuum or effective vacuum diagrams in Pak_Algorithm.wl, just like the problem fixed at 2026.01.06.
+I do not found new problem, but I did not thoghrouphly checked.
+I would like to raise an issue in comments.txt here to thorouphly check this.
+*ISSUE20260211* 
+
+
+---------
+2026.04.09
+1. Added option setting SkipSectorsWithoutTargets 
+
+---------
+2026.06.09
+1.In SyzygyRed.wl:
+added
+
+RunSingularWithCustomizedLdLibraryPath
+and
+CustomizedLdLibraryPathWhileRunningSingular
+
+to avoid incompatibility between some new version of Singular and the environment settings of some old version of Mathematica.
+
+----------
+2026.06.10
+1. In SyzygyRed.wl, main function
+modified
+If[SubsetQ[MIs,reduceTowards],
+	PrintAndLog["#",secNo,"\t\t nIBPs is enough to reduce all LocalTargets to MIs."];
+,
+	PrintAndLog["#",secNo,"\t\t **** nIBPs is NOT ENOUGH to reduce all LocalTargets to MIs."];
+];
+to
+If[SubsetQ[MIs,reduceTowards],
+	PrintAndLog["#",secNo,"\t\t nIBPs is enough to reduce all LocalTargets to MIs."];
+,
+	PrintAndLog["#",secNo,"\t\t **** nIBPs is NOT ENOUGH to reduce all LocalTargets to MIs."];
+	PrintAndLog["****** Sector ",secNo," Failed. ******"];
+	Quit[];
+];
+I do not understand why the previous version do not terminate here if the check is not passed, maybe a typo or other consideration, but it is not recorded
+
+2. In SyzygyRed.wl, main function
+added
+If[SectorIntegrals==={},
+	PrintAndLog["#",secNo,"\t\t  ","Note: there is no sector integrals found in the checking step."];
+	PrintAndLog["****** Sector ",secNo," Failed. ******"];
+	Quit[];
+];
+
+in the step "Checking the result from AdditionalIBPs..."
+
+3. In SyzygyRed.wl main function
+modified 
+MIs=ReduceTowards[rIBPs,LocalTargets,irredIntegrals]
+to
+MIs=Union[MIs,ReduceTowards[rIBPs,LocalTargets,irredIntegrals]]
+
+the previous code does not consider what if the "ReduceTowards" does not detect all MIs.
+
+
+----------
+2025.12.10
+v1.1.0.7
+

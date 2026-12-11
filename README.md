@@ -3,10 +3,10 @@
 NeatIBP is a mathematica package to generate small-sized integration-by-parts (IBP) relations for Feynman integral reduction.
 
 ## Version
-1.1.0.6
+1.1.0.7
 
 ## Date
-2025.06.02
+2026.12.10
 
 ## Dependencies
 **Singular**
@@ -121,7 +121,7 @@ Please make sure that this works on your computer in order to use NeatIBP. If no
 
 ## How to cite
 If you use NeatIBP in your research, we would appreciate it if you cite the related paper(s): 
-[Comput.Phys.Commun. 295 (2024) 108999](https://www.sciencedirect.com/science/article/pii/S0010465523003442), [arXiv:2502.20778](https://arxiv.org/abs/2502.20778). 
+[Comput.Phys.Commun. 295 (2024) 108999](https://www.sciencedirect.com/science/article/pii/S0010465523003442)([arXiv:2305.08783](https://arxiv.org/abs/2305.08783)),[Comput.Phys.Commun. 316 (2025) 109798](https://doi.org/10.1016/j.cpc.2025.109798)([arXiv:2502.20778](https://arxiv.org/abs/2502.20778)). 
 The BibTeX info. of the papers are:
 ```
 @article{Wu:2023upw,
@@ -140,16 +140,43 @@ The BibTeX info. of the papers are:
 ```
 ```
 @article{Wu:2025aeg,
-    author = {Wu, Zihao and B\"ohm, Janko and Ma, Rourou and Usovitsch, Johann and Xu, Yingxuan and Zhang, Yang},
+    author = {Wu, Zihao and B{\"o}hm, Janko and Ma, Rourou and Usovitsch, Johann and Xu, Yingxuan and Zhang, Yang},
     title = "{Performing integration-by-parts reductions using NeatIBP 1.1 + Kira}",
     eprint = "2502.20778",
     archivePrefix = "arXiv",
     primaryClass = "hep-ph",
     reportNumber = "USTC-ICTS/PCFT-25-10, MPP-2025-29, HU-EP-25/12-RTG",
-    month = "2",
+    doi = "10.1016/j.cpc.2025.109798",
+    journal = "Comput. Phys. Commun.",
+    volume = "316",
+    pages = "109798",
     year = "2025"
 }
 ```
+
+## Known Issues and Corresponding Solutions
+### Singular related
+
+**Issue 1** Singular complains `"libflint.so.18: undefined symbol: \_\_gmpn\_gcd\_11"`:
+
+How to solve:
+Try running Singular scripts alone in your terminal, following the steps:
+1. Open the log file(s) corresponding to the problematic sector in \[your outputPath\]/tmp/log_files/.
+2. Search "failed Singular command".
+3. Run the command in your terminal.
+
+If the error still exists, it is a problem of Singular part of the workflow. Please contact the authors of NeatIBP or Singular. If not, the problem is due to the incompatibility between the newer version of Singular and the environment setting `LD\_LIBRARY\_PATH` in some older version of Mathematica. To fix this, add the following in your `config.txt`:
+```
+RunSingularWithCustomizedLdLibraryPath=True;
+```
+Then, Mathematica will run the Singular script with `LD\_LIBRARY\_PATH=""`, this is expected to solve the problem. If not, please contact the authors of NeatIBP.
+
+If you want to set `LD\_LIBRARY\_PATH` to some other value instead of `""` (for some cases you have defined your customized `LD\_LIBRARY\_PATH` in `.bashrc` or somewhere else), you can add the following in your `config.txt`:
+```
+CustomizedLdLibraryPathWhileRunningSingular="your customized LD\_LIBRARY\_PATH settings"
+```
+Then, Mathematica will run the Singular script with `LD\_LIBRARY\_PATH="your customized LD\_LIBRARY\_PATH settings"`.
+
 
 ## Appendix
 ### Installation via Spack (alternative)

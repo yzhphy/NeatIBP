@@ -524,6 +524,9 @@ BooleQCheck/@{
 (*The rest checks*)
 
 
+OptionCheck["IBPCoefficientForm",{Expand,Together,Factor,HornerForm,Simplify,FullSimplify}]
+
+
 OptionCheck["RunFireFlyInKira",{True,False,Automatic}]
 
 
@@ -1062,6 +1065,17 @@ In fact, mathematically, this can be solved,
 
 
 
+OptionCheck["SkipSectorsWithoutTargets",{"ASAP","After Azuritino"}]
+
+
+If[SkipSectorsWithoutTargets==="After Azuritino"&&MIFromAzuritino=!=True,
+	ErrorLine[];
+	PrintAndLog["****  you have set SkipSectorsWithoutTargets=\"After Azuritino\", but you did not set MIFromAzuritino=True. Exiting. "];
+	ErrorLine[];
+	Exit[];
+]
+
+
 (* ::Section:: *)
 (*Other file read and writes*)
 
@@ -1146,6 +1160,7 @@ so I modified it as True
 ZeroSectors=Select[RelavantSectors,ZeroSectorQ];
 NonZeroSectors=SortBy[Complement[RelavantSectors,Global`ZeroSectors],SectorOrdering]//Reverse;
 PrintAndLog["\t",Length[NonZeroSectors]," non-zero sector(s) are found."];
+
 ZeroTargets=Select[Global`TargetIntegrals,MemberQ[Global`ZeroSectors,Sector[#]]&];
 ReductionTargets=Complement[Global`TargetIntegrals,Global`ZeroTargets];
 ReductionTasks=Association[Table[NonZeroSectors[[i]]->Select[ReductionTargets,NonZeroSectors[[i]]==Sector[#]&],{i,1,Length[NonZeroSectors]}]];

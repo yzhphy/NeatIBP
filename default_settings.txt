@@ -177,6 +177,13 @@ IsASpanningCutsSubMission=False;(*to label whether this is a spanning cuts sub m
 VectorListFromSyzInSingularIntersection=False;
 ResultInRestoredLaportaIBPs=False;
 
+SkipSectorsWithoutTargets="ASAP";
+(*skip a sector without local targets. Another option is "After Azuritino", in case user still wants the MIs for this sector. If SkipSectorsWithoutTargets="After Azuritino", must set MIFromAzuritino=True*)
+
+
+RunSingularWithCustomizedLdLibraryPath=False;
+CustomizedLdLibraryPathWhileRunningSingular="";
+
 
 (*--------sectorwise settings-------------*)
 SectorwiseSettings={};

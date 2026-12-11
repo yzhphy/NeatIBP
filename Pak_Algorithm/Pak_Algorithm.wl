@@ -152,6 +152,7 @@ result={},DM,leadingCoef,kvars,kEqns,kinematicVar,Exteqns,ExtGB,instance,additio
 	
 	
 	rep2=MapThread[#1->#2&,{internal,A.internal+B.external}];
+	
 	rep=Join[rep1,rep2];
 	prop1trans=Expand[prop1/.rep]/.kinematics;
 	prop2expand=Expand[prop2]/.kinematics;
@@ -178,12 +179,11 @@ result={},DM,leadingCoef,kvars,kEqns,kinematicVar,Exteqns,ExtGB,instance,additio
 	kvars=Complement[Variables[eqns],clist];
 	eqns=#[[2]]&/@Flatten[CoefficientRules[#,kvars]&/@eqns];
 	(************)*)
-	
 	kinematicVar=Complement[Variables[eqns],clist];
 	Exteqns=#[[2]]&/@Flatten[CoefficientRules[#,kinematicVar]&/@Complement[eqns,{0}]];
 	ExtGB=GroebnerBasis[Exteqns,clist,MonomialOrder->DegreeReverseLexicographic,CoefficientDomain->RationalFunctions];
     If[ExtGB==={1},
-		If[UseNicePropagatorsInMomentumMap,
+		If[UseNicePropagatorsInMomentumMap===True,
 			Return[DeeperMomentumMap[internal,external,prop1,prop2,kinematics]]
 		,
 			Return[DeepMomentumMap[internal,external,prop1,prop2,kinematics]]
@@ -546,11 +546,14 @@ LocalEqns,nLocalGB,result
 
 (*   Find the symmetry using the actual momenta*)
 	(*Print["DeepMomentumMap: ",prop1," ",prop2];*)
+	
 	{group1,group1C,rep1,backrep1}=IntegralMomentaGroup[internal, external, prop1];
 	{group2,group2C,rep2,backrep2}=IntegralMomentaGroup[internal, external, prop2]/.groupMomentumU->groupMomentumV;
+	
 	If[Length[group1]=!=Length[group2],
 		Return[{}];(*this may have problems in massive tadepole, we expect these tadepoles will not need DeepMomentumMap... but not guaranteed. 2023.05.08: we have endeed encountered this in lxb3 {1,4,6}\[Rule]{1,5,6}, and MomentumMap does not find such a symmetry.*)
 	];
+	
 	localE=group1//Length;
 	Localprop1=prop1/.rep1//Together;
 	Localprop2=prop2/.rep2//Together;
@@ -565,14 +568,30 @@ LocalEqns,nLocalGB,result
 	MatrixA=Table[a[i,j],{i,1,internal//Length},{j,1,internal//Length}];
 	MatrixB=Table[b[i,j],{i,1,internal//Length},{j,1,localE}];
 	MatrixT=Table[c[i,j],{i,1,Length[group1]},{j,1,Length[group1]}];
-	LocalETrans=MapThread[#1->#2&,{groupMomentumU/@Range[localE],MatrixT . (groupMomentumV/@Range[localE])}];
-	LocalLTrans=MapThread[#1->#2&,{internal, MatrixA . internal+MatrixB . (groupMomentumV/@Range[localE])}];
+	
+	If[localE>0,
+		LocalETrans=MapThread[#1->#2&,{groupMomentumU/@Range[localE],MatrixT . (groupMomentumV/@Range[localE])}];
+		LocalLTrans=MapThread[#1->#2&,{internal, MatrixA . internal+MatrixB . (groupMomentumV/@Range[localE])}];
+	,
+		LocalETrans={};
+		LocalLTrans=MapThread[#1->#2&,{internal, MatrixA . internal}];
+	];
+	
+	
+	
+	
 	Trans=Join[LocalETrans,LocalLTrans];
 	
 	PropEqns=Expand[(Localprop1/.Trans)-Localprop2]/.LocalKinematics2;
 	PropEqns=#[[2]]&/@Flatten[CoefficientRules[PropEqns,Join[internal,(groupMomentumV/@Range[localE])]]];
-	LocalGramEqns=Flatten[LocalGram1-MatrixT . LocalGram2 . Transpose[MatrixT]]; 
-	clist=Variables[{MatrixA,MatrixB,MatrixT}];
+	
+	If[localE>0,
+		LocalGramEqns=Flatten[LocalGram1-MatrixT . LocalGram2 . Transpose[MatrixT]]; 
+		clist=Variables[{MatrixA,MatrixB,MatrixT}];
+	,
+		LocalGramEqns={};
+		clist=Variables[{MatrixA}]
+	];
 	LocalEqns=Join[PropEqns,LocalGramEqns];
 	
 	nLocalGB=GroebnerBasis[LocalEqns/.GenericPoint,clist,MonomialOrder->DegreeReverseLexicographic,CoefficientDomain->RationalFunctions];
@@ -770,7 +789,7 @@ Options[DeeperMomentumMap]={ReportNotice->ReportNoticeInDeepMomentumMap}
 DeeperMomentumMap[internal_,external_,prop1_,prop2_,kinematics_,OptionsPattern[]]:=Module[{nice1,nice2,rep1,backrep1,rep2,backrep2,L,trans,CheckPoint1,CheckPoint2,result},
 	nice1=NicePropagators[internal,external,prop1,kinematics];
 	nice2=NicePropagators[internal,external,prop2,kinematics];
-	If[nice1=="Failed"||nice2=="Failed",
+	If[nice1==="Failed"||nice2==="Failed",
 		WQPrintAndLog[
 			"** Warning: nice form of the propagators not found in DeeperMomentumMaps between the following propagators:","\n",
 			prop1//InputForm//ToString,"\n",prop2//InputForm//ToString,"\n",
@@ -784,6 +803,7 @@ DeeperMomentumMap[internal_,external_,prop1_,prop2_,kinematics_,OptionsPattern[]
 	(*Print[prop1/.rep1//Factor,prop2/.rep2//Factor];*)
 	
 	trans=DeepMomentumMap[StdL/@Range[L],ExternalMomenta,prop1/.rep1//Factor,prop2/.rep2//Factor,Kinematics,ReportNotice->False];
+	
 	If[trans=={},Return[{}]];
 	trans=trans[[1]];(*data structure difference form original codes from YZ*)
 	

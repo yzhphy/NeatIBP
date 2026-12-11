@@ -49,6 +49,8 @@ but we need to test all 3 for dbox and:
  - the 3rd one for some cases with FI0
 
 
+
+
 what if the targets are all MI (or on a sector all MI)? There will be IBPs={} and OrderedIntegrals={}
 
 spanning cut
@@ -62,7 +64,21 @@ Some user may still need cut (partially, like {1,2}) in spanning cut mode
 
 we need a handbook
 
+In README Issue 1, it is hard for user to "try to run Singular" [on the script] to see if it works. It would be good to serve the user a no-brain command to check.
+
 ==========Important=================
+
+ISSUE20260611 in SyzygyRed.wl:
+This will be a problem only if user use AIFromAzuritino=False, non-default setting.
+So this is not urgent.
+Solution suggestion: if a newly appeared irredintegral survives enough steps (some value) when steps is increasing, add it to MI. The current codes is equivalent to set (some value)=Infinity.
+
+
+
+Sometimes KillNCorner IBPs kills all FIBPs, one example is user_feedback/debug_20251124/NeatIBPdebug 
+
+a data structure issue. search ISSUE20260211 in dev_log.txt
+
 Sometimes, sorting a list by LeafCount or ByteCount will ruin the mathematical determination of the program. Here, "mathematical" determination is slightly different from normal "program" determination, the latter one is: "if the input is the same, the output is the same". The former one is :" if the input is mathematically equalled, the output should be mathematically equalled". The problem of LeafCount and ByteCount is, if the expressions (for example, syzygy vectors or FIBPs or nIBPs) are the same, mathematically, their degrees are the same, but their LeafCount and ByteCount may differ (since there are different expressions for a same math object, they can be Expanded or Factored). This sometimes affects the sorting of the objects, and results in a different IBP system (before IBP reduction) in NeatIBP's result. 
 
 
@@ -148,7 +164,7 @@ generic point not cover all kinematic variables
 
 why do we need to seed starting from initial step +1 in the for loop? What if the initial step IBPs are already enough for the targets?
 
-figure out why there is a label (* this is not the final MI *)
+
 
 
 add diagram name into monitor
